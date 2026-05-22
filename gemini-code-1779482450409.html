@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium 3D Gallery Mockup</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #050505;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            color: #ffffff;
+        }
+        canvas {
+            display: block;
+        }
+        #ui-container {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 10;
+        }
+        .btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 12px 24px;
+            font-size: 14px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: #ffffff;
+        }
+        #header {
+            position: absolute;
+            top: 40px;
+            left: 40px;
+            z-index: 10;
+        }
+        h1 {
+            font-weight: 300;
+            font-size: 24px;
+            letter-spacing: 4px;
+            margin: 0;
+        }
+        p {
+            font-size: 12px;
+            color: #888;
+            letter-spacing: 1px;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="header">
+        <h1>LUXURY GALLERY</h1>
+        <p>REAL-TIME MATERIAL SWAP & CINEMATIC CAMERA</p>
+    </div>
+
+    <div id="ui-container">
+        <button class="btn" onclick="swapMaterial('matteBlack')">Matte Black</button>
+        <button class="btn" onclick="swapMaterial('marbleWhite')">Marble White</button>
+        <button class="btn" onclick="swapMaterial('brushedGold')">Brushed Gold</button>
+    </div>
+
+    <!-- GSAP for Cinematic Transitions -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <!-- Three.js Core -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- OrbitControls for smooth navigation -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // 1. SCENE SETUP
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x050505, 0.02);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 5, 15); // Initial far position for GSAP sweep
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // High FPS optimization
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+
+        // 2. CONTROLS (Smooth Navigation)
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPolarAngle = Math.PI / 2 - 0.05; // Don't go below floor
+        controls.minDistance = 3;
+        controls.maxDistance = 10;
+
+        // 3. LIGHTING (Dynamic & Premium)
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
+        scene.add(ambientLight);
+
+        const spotLight = new THREE.SpotLight(0xffffff, 1.5);
+        spotLight.position.set(5, 8, 5);
+        spotLight.castShadow = true;
+        spotLight.shadow.bias = -0.0001;
+        scene.add(spotLight);
+
+        const fillLight = new THREE.PointLight(0x444455, 0.8);
+        fillLight.position.set(-5, 3, -5);
+        scene.add(fillLight);
+
+        // 4. OBJECTS (The "Gallery" Asset)
+        // Floor
+        const floorGeo = new THREE.PlaneGeometry(50, 50);
+        const floorMat = new THREE.MeshStandardMaterial({ 
+            color: 0x111111, 
+            roughness: 0.1, 
+            metalness: 0.8 
+        });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // Centerpiece Sculpture
+        const geometry = new THREE.TorusKnotGeometry(1, 0.3, 200, 32);
+        
+        // Materials Library
+        const materials = {
+            matteBlack: new THREE.MeshStandardMaterial({ 
+                color: 0x1a1a1a, roughness: 0.9, metalness: 0.1 
+            }),
+            marbleWhite: new THREE.MeshStandardMaterial({ 
+                color: 0xeeeeee, roughness: 0.2, metalness: 0.1 
+            }),
+            brushedGold: new THREE.MeshStandardMaterial({ 
+                color: 0xd4af37, roughness: 0.4, metalness: 0.8 
+            })
+        };
+
+        const sculpture = new THREE.Mesh(geometry, materials.matteBlack);
+        sculpture.position.y = 2;
+        sculpture.castShadow = true;
+        scene.add(sculpture);
+
+        // 5. MATERIAL SWAPPING LOGIC
+        window.swapMaterial = function(matName) {
+            // GSAP transition for smooth color fading
+            gsap.to(sculpture.material.color, {
+                r: materials[matName].color.r,
+                g: materials[matName].color.g,
+                b: materials[matName].color.b,
+                duration: 1,
+                ease: "power2.out"
+            });
+            gsap.to(sculpture.material, {
+                roughness: materials[matName].roughness,
+                metalness: materials[matName].metalness,
+                duration: 1,
+                ease: "power2.out"
+            });
+        };
+
+        // 6. CINEMATIC INTRO (GSAP)
+        gsap.to(camera.position, {
+            x: 0,
+            y: 2,
+            z: 6,
+            duration: 3,
+            ease: "power3.inOut",
+            onUpdate: function() {
+                camera.lookAt(sculpture.position);
+            }
+        });
+
+        // 7. RENDER LOOP
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsedTime = clock.getElapsedTime();
+            
+            // Subtle floating animation
+            sculpture.position.y = 2 + Math.sin(elapsedTime * 0.5) * 0.1;
+            sculpture.rotation.y += 0.002;
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // 8. RESIZE HANDLER
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
